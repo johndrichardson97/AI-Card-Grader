@@ -1,0 +1,13 @@
+{
+  "name": "card-grader-ai",
+  "version": "1.0.0",
+  "description": "AI-powered trading card grading tool",
+  "scripts": {
+    "dev": "vercel dev",
+    "build": "echo 'No build step required'"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^0.20.0",
+    "stripe": "^14.0.0"
+  }
+}

@@ -1,0 +1,518 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Card Grader AI</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:ital,wght@0,400;0,500;1,400&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #0e0e0e;
+      --bg2: #161616;
+      --bg3: #1e1e1e;
+      --border: rgba(255,255,255,0.08);
+      --border2: rgba(255,255,255,0.14);
+      --text: #f0ece4;
+      --text2: #9a9690;
+      --text3: #5a5754;
+      --accent: #d4a853;
+      --accent2: #b8893a;
+      --green: #4a9e6b;
+      --green-bg: rgba(74,158,107,0.12);
+      --blue: #4a7fb5;
+      --blue-bg: rgba(74,127,181,0.12);
+      --red: #b55a4a;
+      --red-bg: rgba(181,90,74,0.12);
+      --amber: #b5904a;
+      --amber-bg: rgba(181,144,74,0.12);
+      --radius: 10px;
+      --radius-lg: 14px;
+    }
+
+    html, body { min-height: 100vh; background: var(--bg); color: var(--text); font-family: 'DM Sans', sans-serif; }
+
+    /* ── NAV ── */
+    nav {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 1rem 2rem; border-bottom: 0.5px solid var(--border);
+      position: sticky; top: 0; background: rgba(14,14,14,0.92);
+      backdrop-filter: blur(12px); z-index: 100;
+    }
+    .nav-logo { font-family: 'Bebas Neue', sans-serif; font-size: 22px; letter-spacing: 1px; color: var(--accent); }
+    .nav-status { font-size: 12px; color: var(--text2); display: flex; align-items: center; gap: 6px; }
+    .status-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--text3); }
+    .status-dot.active { background: var(--green); }
+
+    /* ── SCREENS ── */
+    .screen { display: none; }
+    .screen.active { display: block; }
+
+    /* ── PAYWALL ── */
+    #paywall {
+      min-height: calc(100vh - 57px);
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      padding: 3rem 1.5rem; text-align: center;
+    }
+    .pw-eyebrow { font-size: 11px; font-weight: 500; letter-spacing: 2px; text-transform: uppercase; color: var(--accent); margin-bottom: 1rem; }
+    .pw-title { font-family: 'Bebas Neue', sans-serif; font-size: clamp(42px, 8vw, 72px); line-height: 0.95; color: var(--text); margin-bottom: 1.25rem; }
+    .pw-title span { color: var(--accent); }
+    .pw-sub { font-size: 16px; color: var(--text2); line-height: 1.6; max-width: 480px; margin: 0 auto 2.5rem; }
+
+    .pricing-card {
+      background: var(--bg2); border: 0.5px solid var(--border2);
+      border-radius: var(--radius-lg); padding: 2rem; width: 100%; max-width: 360px;
+      margin: 0 auto 1.5rem; position: relative; overflow: hidden;
+    }
+    .pricing-card::before {
+      content: ''; position: absolute; top: 0; left: 0; right: 0; height: 2px;
+      background: linear-gradient(90deg, var(--accent2), var(--accent));
+    }
+    .price-row { display: flex; align-items: baseline; gap: 4px; justify-content: center; margin-bottom: 0.25rem; }
+    .price-amount { font-family: 'Bebas Neue', sans-serif; font-size: 52px; color: var(--text); }
+    .price-period { font-size: 14px; color: var(--text2); }
+    .price-label { font-size: 12px; color: var(--text3); margin-bottom: 1.5rem; }
+
+    .feature-list { list-style: none; margin-bottom: 1.75rem; text-align: left; }
+    .feature-list li { font-size: 14px; color: var(--text2); padding: 7px 0; border-bottom: 0.5px solid var(--border); display: flex; align-items: center; gap: 10px; }
+    .feature-list li:last-child { border-bottom: none; }
+    .feat-check { width: 16px; height: 16px; border-radius: 50%; background: var(--green-bg); display: flex; align-items: center; justify-content: center; flex-shrink: 0; font-size: 9px; color: var(--green); }
+
+    .btn-primary {
+      width: 100%; padding: 14px; background: var(--accent); color: #0e0e0e;
+      border: none; border-radius: var(--radius); font-family: 'DM Sans', sans-serif;
+      font-size: 15px; font-weight: 500; cursor: pointer; transition: background 0.15s, transform 0.1s;
+    }
+    .btn-primary:hover { background: var(--accent2); }
+    .btn-primary:active { transform: scale(0.98); }
+    .btn-primary:disabled { opacity: 0.5; cursor: default; }
+    .pw-fine { font-size: 12px; color: var(--text3); margin-top: 1rem; }
+
+    /* ── APP ── */
+    #app { max-width: 680px; margin: 0 auto; padding: 2rem 1.5rem; }
+
+    .app-header { margin-bottom: 1.5rem; }
+    .app-header h1 { font-family: 'Bebas Neue', sans-serif; font-size: 28px; color: var(--text); letter-spacing: 0.5px; }
+    .app-header p { font-size: 13px; color: var(--text2); margin-top: 3px; }
+
+    .type-row { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 1.25rem; }
+    .type-btn {
+      border: 0.5px solid var(--border2); background: transparent;
+      color: var(--text2); font-family: 'DM Sans', sans-serif; font-size: 13px;
+      padding: 5px 14px; border-radius: 20px; cursor: pointer; transition: all 0.15s;
+    }
+    .type-btn.active { background: var(--accent); color: #0e0e0e; border-color: var(--accent); font-weight: 500; }
+
+    .upload-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 10px; }
+    .upload-side { display: flex; flex-direction: column; gap: 8px; }
+    .side-label { font-size: 11px; font-weight: 500; color: var(--text2); text-transform: uppercase; letter-spacing: 0.5px; display: flex; align-items: center; gap: 6px; }
+    .side-dot { width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0; }
+
+    .upload-zone {
+      border: 1.5px dashed var(--border2); border-radius: var(--radius-lg);
+      padding: 1.5rem 1rem; text-align: center; cursor: pointer;
+      background: var(--bg2); transition: border-color 0.15s, background 0.15s;
+    }
+    .upload-zone:hover, .upload-zone.drag { border-color: var(--accent); background: var(--bg3); }
+    .upload-zone input { display: none; }
+    .uz-icon { font-size: 22px; margin-bottom: 6px; }
+    .uz-text { font-size: 12px; color: var(--text2); line-height: 1.4; }
+    .uz-text strong { color: var(--text); font-weight: 500; }
+
+    .preview-wrap { position: relative; border-radius: var(--radius-lg); overflow: hidden; border: 0.5px solid var(--border2); }
+    .preview-wrap img { width: 100%; height: 155px; object-fit: contain; background: var(--bg3); display: block; }
+    .preview-remove {
+      position: absolute; top: 6px; right: 6px; width: 24px; height: 24px;
+      border-radius: 50%; background: var(--bg); border: 0.5px solid var(--border2);
+      cursor: pointer; font-size: 12px; display: flex; align-items: center;
+      justify-content: center; color: var(--text2);
+    }
+    .preview-check { position: absolute; bottom: 6px; right: 6px; width: 20px; height: 20px; border-radius: 50%; background: var(--green); display: flex; align-items: center; justify-content: center; font-size: 10px; color: white; }
+
+    .upload-hint { font-size: 12px; color: var(--text3); text-align: center; margin-bottom: 10px; }
+
+    .analyze-btn {
+      width: 100%; padding: 14px; background: var(--accent); color: #0e0e0e;
+      border: none; border-radius: var(--radius); font-family: 'DM Sans', sans-serif;
+      font-size: 15px; font-weight: 500; cursor: pointer; transition: background 0.15s, opacity 0.15s;
+    }
+    .analyze-btn:hover:not(:disabled) { background: var(--accent2); }
+    .analyze-btn:disabled { opacity: 0.35; cursor: default; }
+
+    .loading { text-align: center; padding: 2.5rem 1rem; }
+    .spinner { width: 28px; height: 28px; border: 2px solid var(--border2); border-top-color: var(--accent); border-radius: 50%; animation: spin 0.7s linear infinite; margin: 0 auto 12px; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .loading p { font-size: 14px; color: var(--text2); }
+
+    .results { margin-top: 1.5rem; }
+    .grade-hero {
+      display: flex; align-items: center; gap: 1rem; padding: 1.25rem;
+      background: var(--bg2); border-radius: var(--radius-lg); border: 0.5px solid var(--border2); margin-bottom: 1rem;
+    }
+    .grade-circle { width: 74px; height: 74px; border-radius: 50%; display: flex; flex-direction: column; align-items: center; justify-content: center; flex-shrink: 0; }
+    .grade-num { font-family: 'Bebas Neue', sans-serif; font-size: 30px; line-height: 1; }
+    .grade-lbl { font-size: 10px; font-weight: 500; text-transform: uppercase; letter-spacing: 0.5px; margin-top: 2px; }
+    .grade-info h2 { font-size: 17px; font-weight: 500; color: var(--text); }
+    .grade-info p { font-size: 13px; color: var(--text2); margin-top: 4px; line-height: 1.5; }
+    .worth-badge { display: inline-block; font-size: 12px; font-weight: 500; padding: 3px 10px; border-radius: 20px; margin-top: 8px; }
+
+    .section-head { font-size: 11px; font-weight: 500; color: var(--text3); text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 8px; display: flex; align-items: center; gap: 6px; }
+    .criteria-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 1.25rem; }
+    .crit-card { background: var(--bg2); border: 0.5px solid var(--border); border-radius: var(--radius); padding: 12px; }
+    .crit-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+    .crit-name { font-size: 11px; font-weight: 500; color: var(--text2); text-transform: uppercase; letter-spacing: 0.4px; }
+    .crit-score { font-size: 13px; font-weight: 500; }
+    .bar-track { height: 4px; background: var(--bg3); border-radius: 2px; overflow: hidden; }
+    .bar-fill { height: 100%; border-radius: 2px; transition: width 0.8s cubic-bezier(0.4,0,0.2,1); }
+    .crit-note { font-size: 11px; color: var(--text3); margin-top: 6px; line-height: 1.4; }
+
+    .tips-box { background: var(--bg2); border: 0.5px solid var(--border); border-radius: var(--radius-lg); padding: 1rem 1.25rem; margin-bottom: 1rem; }
+    .tips-title { font-size: 11px; font-weight: 500; color: var(--text3); text-transform: uppercase; letter-spacing: 0.4px; margin-bottom: 10px; }
+    .tip-row { display: flex; gap: 10px; font-size: 13px; color: var(--text); line-height: 1.5; padding: 6px 0; border-bottom: 0.5px solid var(--border); }
+    .tip-row:last-child { border-bottom: none; }
+    .tip-dot { width: 6px; height: 6px; border-radius: 50%; flex-shrink: 0; margin-top: 6px; }
+
+    .action-row { display: flex; gap: 8px; }
+    .sec-btn {
+      flex: 1; padding: 10px; background: transparent; border: 0.5px solid var(--border2);
+      border-radius: var(--radius); font-family: 'DM Sans', sans-serif; font-size: 13px;
+      color: var(--text2); cursor: pointer; transition: background 0.15s, color 0.15s;
+    }
+    .sec-btn:hover { background: var(--bg3); color: var(--text); }
+
+    .error-box { background: var(--red-bg); border: 0.5px solid rgba(181,90,74,0.3); border-radius: var(--radius); padding: 12px 16px; font-size: 13px; color: #e08070; margin-top: 1rem; }
+
+    .manage-row { margin-top: 2rem; padding-top: 1.5rem; border-top: 0.5px solid var(--border); text-align: center; }
+    .manage-link { font-size: 12px; color: var(--text3); cursor: pointer; text-decoration: underline; }
+    .manage-link:hover { color: var(--text2); }
+
+    @media (max-width: 480px) {
+      nav { padding: 1rem; }
+      #app { padding: 1.5rem 1rem; }
+      .action-row { flex-direction: column; }
+    }
+  </style>
+</head>
+<body>
+
+<nav>
+  <div class="nav-logo">Card Grader AI</div>
+  <div class="nav-status" id="navStatus">
+    <div class="status-dot" id="statusDot"></div>
+    <span id="statusText">Not subscribed</span>
+  </div>
+</nav>
+
+<!-- PAYWALL SCREEN -->
+<div id="paywall" class="screen active">
+  <div class="pw-eyebrow">Professional Card Analysis</div>
+  <h1 class="pw-title">Grade smarter.<br><span>Submit better.</span></h1>
+  <p class="pw-sub">Upload front and back photos of any trading card — Pokémon, Sports, or MTG — and get a detailed PSA/BGS-style grading breakdown before you submit.</p>
+
+  <div class="pricing-card">
+    <div class="price-row">
+      <div class="price-amount">$4.99</div>
+      <div class="price-period">/month</div>
+    </div>
+    <div class="price-label">Cancel anytime</div>
+    <ul class="feature-list">
+      <li><div class="feat-check">✓</div>Unlimited card analyses</li>
+      <li><div class="feat-check">✓</div>Front + back grading breakdown</li>
+      <li><div class="feat-check">✓</div>Centering, corners, edges & surface scores</li>
+      <li><div class="feat-check">✓</div>Pokémon, Sports & MTG cards</li>
+      <li><div class="feat-check">✓</div>Submission tips & grade prediction</li>
+    </ul>
+    <button class="btn-primary" id="subscribeBtn">Subscribe for $4.99/month</button>
+  </div>
+  <div class="pw-fine">Powered by Stripe · Secured payment · Cancel any time from your account</div>
+</div>
+
+<!-- APP SCREEN -->
+<div id="appScreen" class="screen">
+  <div id="app">
+    <div class="app-header">
+      <h1>Card Grader AI</h1>
+      <p id="userEmail" style="color:var(--text3);font-size:12px;margin-top:2px;"></p>
+    </div>
+
+    <div class="type-row" id="typeRow">
+      <button class="type-btn active" data-type="Any">Any type</button>
+      <button class="type-btn" data-type="Pokémon">Pokémon</button>
+      <button class="type-btn" data-type="Sports">Sports</button>
+      <button class="type-btn" data-type="Magic: The Gathering">MTG</button>
+    </div>
+
+    <div class="upload-grid">
+      <div class="upload-side">
+        <div class="side-label"><span class="side-dot" style="background:#4a7fb5"></span>Front of card</div>
+        <div class="upload-zone" id="frontZone">
+          <input type="file" id="frontInput" accept="image/*">
+          <div class="uz-icon">🃏</div>
+          <div class="uz-text"><strong>Click to upload</strong><br>card front</div>
+        </div>
+        <div class="preview-wrap" id="frontPreview" style="display:none;">
+          <img id="frontImg" src="" alt="Front">
+          <button class="preview-remove" id="frontRemove">✕</button>
+          <div class="preview-check">✓</div>
+        </div>
+      </div>
+      <div class="upload-side">
+        <div class="side-label"><span class="side-dot" style="background:#b5904a"></span>Back of card</div>
+        <div class="upload-zone" id="backZone">
+          <input type="file" id="backInput" accept="image/*">
+          <div class="uz-icon">🔄</div>
+          <div class="uz-text"><strong>Click to upload</strong><br>card back</div>
+        </div>
+        <div class="preview-wrap" id="backPreview" style="display:none;">
+          <img id="backImg" src="" alt="Back">
+          <button class="preview-remove" id="backRemove">✕</button>
+          <div class="preview-check">✓</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="upload-hint" id="uploadHint">Upload both sides to analyze</div>
+    <button class="analyze-btn" id="analyzeBtn" disabled>Analyze card</button>
+
+    <div id="loading" style="display:none;" class="loading">
+      <div class="spinner"></div>
+      <p>Examining front & back — corners, edges, surface, centering…</p>
+    </div>
+
+    <div class="results" id="results" style="display:none;"></div>
+    <div class="error-box" id="errorBox" style="display:none;"></div>
+
+    <div class="manage-row">
+      <span class="manage-link" id="manageSubLink">Manage subscription</span>
+    </div>
+  </div>
+</div>
+
+<script>
+  // ─── STATE ───────────────────────────────────────────────
+  let frontB64 = null, backB64 = null, cardType = 'Any';
+  let subscriptionId = null, customerEmail = null;
+
+  // ─── BOOT: check URL params after Stripe redirect ────────
+  (async function boot() {
+    const params = new URLSearchParams(window.location.search);
+    const sessionId = params.get('session_id');
+    const subscribed = params.get('subscribed');
+
+    // Clean URL
+    window.history.replaceState({}, '', window.location.pathname);
+
+    // Check localStorage for existing session
+    const stored = JSON.parse(localStorage.getItem('cg_sub') || 'null');
+
+    if (subscribed && sessionId) {
+      // Fresh return from Stripe checkout
+      try {
+        const res = await fetch('/api/verify-subscription', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ session_id: sessionId })
+        });
+        const data = await res.json();
+        if (data.active) {
+          const sub = { subscription_id: data.subscription_id, email: data.customer_email };
+          localStorage.setItem('cg_sub', JSON.stringify(sub));
+          grantAccess(sub);
+        } else {
+          showPaywall();
+        }
+      } catch {
+        showPaywall();
+      }
+    } else if (stored?.subscription_id) {
+      // Returning user — trust localStorage, backend re-checks on each analyze
+      grantAccess(stored);
+    } else {
+      showPaywall();
+    }
+  })();
+
+  function showPaywall() {
+    document.getElementById('paywall').classList.add('active');
+    document.getElementById('appScreen').classList.remove('active');
+  }
+
+  function grantAccess(sub) {
+    subscriptionId = sub.subscription_id;
+    customerEmail = sub.email;
+    document.getElementById('paywall').classList.remove('active');
+    document.getElementById('appScreen').classList.add('active');
+    document.getElementById('statusDot').classList.add('active');
+    document.getElementById('statusText').textContent = 'Active subscription';
+    if (customerEmail) document.getElementById('userEmail').textContent = customerEmail;
+  }
+
+  // ─── SUBSCRIBE BUTTON ─────────────────────────────────────
+  document.getElementById('subscribeBtn').addEventListener('click', async () => {
+    const btn = document.getElementById('subscribeBtn');
+    btn.disabled = true;
+    btn.textContent = 'Redirecting to checkout…';
+    try {
+      const res = await fetch('/api/create-checkout', { method: 'POST', headers: { 'Content-Type': 'application/json' } });
+      const data = await res.json();
+      if (data.url) window.location.href = data.url;
+      else throw new Error('No URL');
+    } catch {
+      btn.disabled = false;
+      btn.textContent = 'Subscribe for $4.99/month';
+      alert('Could not start checkout. Please try again.');
+    }
+  });
+
+  // ─── MANAGE SUBSCRIPTION ──────────────────────────────────
+  document.getElementById('manageSubLink').addEventListener('click', () => {
+    if (confirm('To cancel or manage your subscription, visit the Stripe customer portal. Open now?')) {
+      // Replace with your Stripe customer portal URL
+      window.open('https://billing.stripe.com/p/login/your_portal_id', '_blank');
+    }
+  });
+
+  // ─── CARD TYPE ────────────────────────────────────────────
+  document.getElementById('typeRow').addEventListener('click', e => {
+    if (!e.target.classList.contains('type-btn')) return;
+    document.querySelectorAll('.type-btn').forEach(b => b.classList.remove('active'));
+    e.target.classList.add('active');
+    cardType = e.target.dataset.type;
+  });
+
+  // ─── UPLOAD HELPERS ───────────────────────────────────────
+  function setupUpload(zoneId, inputId, previewId, imgId, removeId, side) {
+    const zone = document.getElementById(zoneId);
+    const input = document.getElementById(inputId);
+    const preview = document.getElementById(previewId);
+    const img = document.getElementById(imgId);
+    document.getElementById(removeId).addEventListener('click', () => {
+      input.value = '';
+      if (side === 'front') frontB64 = null; else backB64 = null;
+      preview.style.display = 'none';
+      zone.style.display = '';
+      updateState();
+    });
+    zone.addEventListener('click', () => input.click());
+    zone.addEventListener('dragover', e => { e.preventDefault(); zone.classList.add('drag'); });
+    zone.addEventListener('dragleave', () => zone.classList.remove('drag'));
+    zone.addEventListener('drop', e => { e.preventDefault(); zone.classList.remove('drag'); if (e.dataTransfer.files[0]) load(e.dataTransfer.files[0]); });
+    input.addEventListener('change', e => { if (e.target.files[0]) load(e.target.files[0]); });
+
+    function load(file) {
+      const reader = new FileReader();
+      reader.onload = ev => {
+        const b64 = ev.target.result.split(',')[1];
+        if (side === 'front') frontB64 = b64; else backB64 = b64;
+        img.src = ev.target.result;
+        zone.style.display = 'none';
+        preview.style.display = 'block';
+        updateState();
+      };
+      reader.readAsDataURL(file);
+    }
+  }
+
+  function updateState() {
+    const btn = document.getElementById('analyzeBtn');
+    const hint = document.getElementById('uploadHint');
+    btn.disabled = !(frontB64 && backB64);
+    if (!frontB64 && !backB64) hint.textContent = 'Upload both sides to analyze';
+    else if (frontB64 && !backB64) hint.textContent = 'Front uploaded — add the back to continue';
+    else if (!frontB64 && backB64) hint.textContent = 'Back uploaded — add the front to continue';
+    else hint.textContent = 'Both sides ready';
+    document.getElementById('results').style.display = 'none';
+    document.getElementById('errorBox').style.display = 'none';
+  }
+
+  setupUpload('frontZone','frontInput','frontPreview','frontImg','frontRemove','front');
+  setupUpload('backZone','backInput','backPreview','backImg','backRemove','back');
+
+  // ─── ANALYZE ──────────────────────────────────────────────
+  document.getElementById('analyzeBtn').addEventListener('click', async () => {
+    if (!frontB64 || !backB64 || !subscriptionId) return;
+    document.getElementById('loading').style.display = 'block';
+    document.getElementById('results').style.display = 'none';
+    document.getElementById('errorBox').style.display = 'none';
+    document.getElementById('analyzeBtn').disabled = true;
+
+    try {
+      const res = await fetch('/api/analyze', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ subscription_id: subscriptionId, frontImage: frontB64, backImage: backB64, cardType })
+      });
+      const data = await res.json();
+      if (data.error) throw new Error(data.error);
+      renderResults(data);
+    } catch (err) {
+      document.getElementById('errorBox').textContent = err.message || 'Analysis failed. Please try again.';
+      document.getElementById('errorBox').style.display = 'block';
+    } finally {
+      document.getElementById('loading').style.display = 'none';
+      document.getElementById('analyzeBtn').disabled = !(frontB64 && backB64);
+    }
+  });
+
+  // ─── RESULTS ──────────────────────────────────────────────
+  function gradeColor(g) {
+    if (g >= 9) return { bg: 'rgba(74,158,107,0.15)', text: '#6abf88', bar: '#4a9e6b' };
+    if (g >= 7) return { bg: 'rgba(74,127,181,0.15)', text: '#6a9fd4', bar: '#4a7fb5' };
+    if (g >= 5) return { bg: 'rgba(181,144,74,0.15)', text: '#d4b06a', bar: '#b5904a' };
+    return { bg: 'rgba(181,90,74,0.15)', text: '#d47060', bar: '#b55a4a' };
+  }
+
+  function makeCritHTML(sideData) {
+    const keys = ['centering','corners','edges','surface'];
+    const labels = { centering:'Centering', corners:'Corners', edges:'Edges', surface:'Surface' };
+    return keys.map(k => {
+      const cr = sideData[k]; const cc = gradeColor(cr.score);
+      return `<div class="crit-card">
+        <div class="crit-top"><span class="crit-name">${labels[k]}</span><span class="crit-score" style="color:${cc.text}">${cr.score}/10</span></div>
+        <div class="bar-track"><div class="bar-fill" style="width:${cr.score*10}%;background:${cc.bar}"></div></div>
+        <div class="crit-note">${cr.note}</div>
+      </div>`;
+    }).join('');
+  }
+
+  function renderResults(d) {
+    const c = gradeColor(d.overallGrade);
+    const worthBg = d.worthSubmitting ? 'rgba(74,158,107,0.15)' : 'rgba(181,90,74,0.15)';
+    const worthText = d.worthSubmitting ? '#6abf88' : '#d47060';
+    const tipsHTML = d.submissionTips.map((t,i) => {
+      const dots = ['#4a9e6b','#4a7fb5','#b5904a'];
+      return `<div class="tip-row"><div class="tip-dot" style="background:${dots[i%3]}"></div><span>${t}</span></div>`;
+    }).join('');
+
+    document.getElementById('results').innerHTML = `
+      <div class="grade-hero">
+        <div class="grade-circle" style="background:${c.bg}">
+          <span class="grade-num" style="color:${c.text}">${d.overallGrade}</span>
+          <span class="grade-lbl" style="color:${c.text}">/ 10</span>
+        </div>
+        <div class="grade-info">
+          <h2>${d.gradeTier}</h2>
+          <p>${d.gradeSummary}</p>
+          <span class="worth-badge" style="background:${worthBg};color:${worthText}">${d.worthSubmitting ? 'Worth submitting' : 'May not be worth submitting'} — ${d.worthSubmittingReason}</span>
+        </div>
+      </div>
+      <div class="section-head"><span class="side-dot" style="background:#4a7fb5;width:7px;height:7px;border-radius:50%;display:inline-block"></span>Front analysis</div>
+      <div class="criteria-grid">${makeCritHTML(d.front)}</div>
+      <div class="section-head"><span class="side-dot" style="background:#b5904a;width:7px;height:7px;border-radius:50%;display:inline-block"></span>Back analysis</div>
+      <div class="criteria-grid">${makeCritHTML(d.back)}</div>
+      <div class="tips-box">
+        <div class="tips-title">Before you submit</div>
+        ${tipsHTML}
+      </div>
+      <div class="action-row">
+        <button class="sec-btn" onclick="alert('Ask Claude: What grade would this card get from PSA vs BGS vs SGC?')">Compare graders</button>
+        <button class="sec-btn" onclick="alert('Ask Claude: How can I improve this card before submitting?')">How to improve</button>
+      </div>
+    `;
+    document.getElementById('results').style.display = 'block';
+  }
+</script>
+</body>
+</html>
